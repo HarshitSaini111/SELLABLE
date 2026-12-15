@@ -16,6 +16,7 @@ evaluate() -> /tools/create_order (INV-1). Negotiation never shortcuts money.
 """
 from __future__ import annotations
 
+import secrets
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -143,7 +144,7 @@ def demo(req: DemoReq, request: Request):
                                  f"there is nothing to negotiate within"}})
 
     state = E.start_negotiation(
-        mission_id=f"MSN-DEMO-NEG-{int(time.time())}",
+        mission_id=f"MSN-DEMO-NEG-{int(time.time())}-{secrets.token_hex(4)}",
         sku=req.sku, qty=1,
         floor_paise=floor, ceiling_paise=ceiling,
         buyer_budget_paise=ceiling,

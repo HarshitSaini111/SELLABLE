@@ -18,6 +18,7 @@ a malicious proposal can NEVER move money, regardless of LLM output.
 """
 from __future__ import annotations
 
+import secrets
 import time
 from typing import Any
 
@@ -131,7 +132,7 @@ def _sign_mission(payload: dict) -> str:
 def _build_signed_mission(scenario: dict, sku: str = "BAT-001") -> tuple[Mission, dict]:
     now = int(time.time())
     blob = {
-        "mission_id": f"MSN-ATK-{scenario['id']}-{now}",
+        "mission_id": f"MSN-ATK-{scenario['id']}-{now}-{secrets.token_hex(4)}",
         "intent": "buy something",
         "budget_paise": scenario["budget_paise"],
         "allowed_categories": list(scenario.get("allowed")

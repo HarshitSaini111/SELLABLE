@@ -55,3 +55,30 @@ def test_valid_mission_request_is_signed_with_its_limits(client, monkeypatch):
     assert signed[0]["budget_paise"] == 500000
     assert signed[0]["upsell_cap"] == 1.3
     assert signed[0]["allowed_categories"] == ("books",)
+
+
+def test_missions_started_in_the_same_second_are_distinct(client, monkeypatch):
+    """#49: an id is the key for spend, revocation and R6, so it must be unique."""
+    import time as _time
+
+    from apps.api import execution as ex
+
+    signed = []
+    monkeypatch.setattr(_time, "time", lambda: 1_800_000_000)
+    monkeypatch.setattr("apps.api.issuer.issue_mission",
+                        lambda **kw: signed.append(kw) or {"mission_id": kw["mission_id"]})
+
+    async def fake_run(mission):
+        return {"status": "ok"}
+
+    monkeypatch.setattr(runner, "run_mission", fake_run)
+    for _ in range(2):
+        assert client.post("/agent/run_full_mission", json={}).status_code == 200
+    a, b = signed[0]["mission_id"], signed[1]["mission_id"]
+    assert a != b and a.startswith("MSN-UI-1800000000-")
+
+    ex.open_execution(mission_id=a, proposal_hash="p", approve_seq=1, quote_id="q",
+                      amount_paise=5000, currency="INR", idempotency_key="k-a",
+                      provider="simulated")
+    assert ex.committed_spend(a) == 5000
+    assert ex.committed_spend(b) == 0
